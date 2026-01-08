@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invisible Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: #1e1e1e;
+            color: #c9d1d9;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        /* Header */
+        #header {
+            background: #0d1117;
+            border-bottom: 1px solid #3d3d3d;
+            padding: 10px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #app-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #58a6ff;
+            text-align: center;
+            padding: 5px;
+            background: rgba(88, 166, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        /* Tab Bar */
+        #tab-bar {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            background: #161b22;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        #tab-bar::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        #tab-bar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #tab-bar::-webkit-scrollbar-thumb {
+            background: #3d3d3d;
+            border-radius: 2px;
+        }
+
+        .tab {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #21262d;
+            border: 1px solid #3d3d3d;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 150px;
+            max-width: 200px;
+            font-size: 13px;
+            color: #8b949e;
+        }
+
+        .tab:hover {
+            background: #30363d;
+            border-color: #58a6ff;
+        }
+
+        .tab.active {
+            background: #238636;
+            border-color: #238636;
+            color: #ffffff;
+        }
+
+        .tab-title {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tab-close {
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            color: #8b949e;
+            padding: 0 4px;
+        }
+
+        .tab-close:hover {
+            color: #f85149;
+        }
+
+        .new-tab-btn {
+            padding: 8px 16px;
+            background: #238636;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .new-tab-btn:hover {
+            background: #2ea043;
+        }
+
+        /* Navigation Bar */
+        #nav-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: #161b22;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        .nav-btn {
+            width: 32px;
+            height: 32px;
+            background: #21262d;
+            border: 1px solid #3d3d3d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: #30363d;
+            border-color: #58a6ff;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        #url-input {
+            flex: 1;
+            padding: 8px 12px;
+            background: #0d1117;
+            border: 1px solid #3d3d3d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-size: 13px;
+            outline: none;
+        }
+
+        #url-input:focus {
+            border-color: #58a6ff;
+            background: #161b22;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            background: #238636;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .action-btn:hover {
+            background: #2ea043;
+        }
+
+        /* Browser Content */
+        #browser-content {
+            flex: 1;
+            position: relative;
+            background: #0d1117;
+            overflow: hidden;
+        }
+
+        webview {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            display: none;
+            z-index: 1;
+        }
+
+        webview.active {
+            display: flex !important;
+            z-index: 5;
+        }
+
+        #loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #58a6ff;
+            font-size: 16px;
+            display: none;
+            z-index: 20;
+        }
+
+        #loading-indicator.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #3d3d3d;
+            border-top: 3px solid #58a6ff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Status Bar */
+        #status-bar {
+            background: #0d1117;
+            border-top: 1px solid #3d3d3d;
+            padding: 6px 15px;
+            font-size: 12px;
+            color: #8b949e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #status-text {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .status-badge {
+            background: rgba(88, 166, 255, 0.15);
+            color: #58a6ff;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* Welcome Screen */
+        #welcome-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0d1117;
+            z-index: 10;
+        }
+
+        #welcome-screen.hidden {
+            display: none;
+        }
+
+        .welcome-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .welcome-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .welcome-subtitle {
+            font-size: 16px;
+            color: #8b949e;
+            margin-bottom: 30px;
+        }
+
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .quick-link {
+            padding: 20px;
+            background: #161b22;
+            border: 1px solid #3d3d3d;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .quick-link:hover {
+            background: #21262d;
+            border-color: #58a6ff;
+            transform: translateY(-2px);
+        }
+
+        .quick-link-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .quick-link-name {
+            font-size: 14px;
+            color: #c9d1d9;
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div id="app-title">🔒 Invisible Browser - Protected from Screen Sharing</div>
+        
+        <div id="tab-bar">
+            <!-- Tabs will be dynamically added here -->
+            <button class="new-tab-btn" id="new-tab-btn">+ New Tab</button>
+        </div>
+
+        <div id="nav-bar">
+            <button class="nav-btn" id="back-btn" title="Back">◀</button>
+            <button class="nav-btn" id="forward-btn" title="Forward">▶</button>
+            <button class="nav-btn" id="reload-btn" title="Reload">⟳</button>
+            <input type="text" id="url-input" placeholder="Enter URL or search term...">
+            <button class="action-btn" id="go-btn">Go</button>
+        </div>
+    </div>
+
+    <div id="browser-content">
+        <div id="welcome-screen">
+            <div class="welcome-icon">🌐</div>
+            <div class="welcome-title">Invisible Browser</div>
+            <div class="welcome-subtitle">Browse privately - Invisible during screen sharing</div>
+            
+            <div class="quick-links">
+                <div class="quick-link" data-url="https://google.com">
+                    <div class="quick-link-icon">🔍</div>
+                    <div class="quick-link-name">Google</div>
+                </div>
+                <div class="quick-link" data-url="https://github.com">
+                    <div class="quick-link-icon">💻</div>
+                    <div class="quick-link-name">GitHub</div>
+                </div>
+                <div class="quick-link" data-url="https://youtube.com">
+                    <div class="quick-link-icon">▶️</div>
+                    <div class="quick-link-name">YouTube</div>
+                </div>
+                <div class="quick-link" data-url="https://reddit.com">
+                    <div class="quick-link-icon">🗨️</div>
+                    <div class="quick-link-name">Reddit</div>
+                </div>
+                <div class="quick-link" data-url="https://twitter.com">
+                    <div class="quick-link-icon">🐦</div>
+                    <div class="quick-link-name">Twitter</div>
+                </div>
+                <div class="quick-link" data-url="https://stackoverflow.com">
+                    <div class="quick-link-icon">📚</div>
+                    <div class="quick-link-name">Stack Overflow</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading-indicator">
+            <div class="spinner"></div>
+            Loading...
+        </div>
+        
+        <!-- Webviews will be dynamically added here -->
+    </div>
+
+    <div id="status-bar">
+        <div id="status-text">Ready</div>
+        <div class="status-badge">🔒 Screen Share Protected</div>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>

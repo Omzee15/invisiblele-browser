@@ -1,0 +1,22 @@
+{
+  "name": "invisible-browser",
+  "version": "1.0.0",
+  "description": "Screen-sharing invisible web browser with tab management",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": [
+    "electron",
+    "browser",
+    "screen-sharing",
+    "invisible",
+    "tabs"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^39.2.7"
+  }
+}
